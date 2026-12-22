@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quote
+      POSTGRES_PASSWORD: quote_dev_only
+      POSTGRES_DB: quotes
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  db_test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quote
+      POSTGRES_PASSWORD: quote_dev_only
+      POSTGRES_DB: quotes_test
+    ports:
+      - "55433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+volumes:
+  pgdata:

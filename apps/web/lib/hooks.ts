@@ -1,0 +1,53 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { api, ApiError, getSession, SessionUser } from './api';
+
+export function useSession() {
+  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  useEffect(() => {
+    const read = () => setUser(getSession()?.user ?? null);
+    read();
+    window.addEventListener('qi-session', read);
+    window.addEventListener('storage', read);
+    return () => {
+      window.removeEventListener('qi-session', read);
+      window.removeEventListener('storage', read);
+    };
+  }, []);
+  return user;
+}
+
+/** Redirects to /login when there is no session. Returns the user once known. */
+export function useRequireUser() {
+  const user = useSession();
+  const router = useRouter();
+  useEffect(() => {
+    if (user === null) router.replace('/login');
+  }, [user, router]);
+  return user ?? null;
+}
+
+/** Loads a resource from the API; reload() re-fetches. */
+export function useApi<T>(path: string | null) {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [loading, setLoading] = useState(false);
+  const reload = useCallback(async () => {
+    if (!path) return;
+    setLoading(true);
+    try {
+      setData(await api<T>(path));
+      setError(null);
+    } catch (e) {
+      setError(e as ApiError);
+    } finally {
+      setLoading(false);
+    }
+  }, [path]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  return { data, error, loading, reload, setData };
+}

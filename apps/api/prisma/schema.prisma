@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// All monetary amounts are integer minor units (cents) in BigInt columns.
+// Quantities are stored as integer hundredths (2.50 units => 250).
+
+enum Role {
+  SALES
+  APPROVER
+  FINANCE
+  ADMIN
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+}
+
+enum QuoteEventType {
+  CREATED
+  UPDATED
+  SENT
+  REVISED
+  ACCEPTED
+  REJECTED
+  CONVERTED
+  ACTION_REJECTED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+}
+
+model Customer {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  email     String?
+  address   String?
+  currency  String    @default("USD") @db.Char(3)
+  createdAt DateTime  @default(now())
+  quotes    Quote[]
+  invoices  Invoice[]
+}
+
+model Product {
+  id             String      @id @default(uuid()) @db.Uuid
+  sku            String      @unique
+  name           String
+  unitPriceCents BigInt
+  updatedAt      DateTime    @updatedAt
+  quoteLines     QuoteLine[]
+}
+
+model Quote {
+  id                 String       @id @default(uuid()) @db.Uuid
+  number             String       @unique
+  customerId         String       @db.Uuid
+  customer           Customer     @relation(fields: [customerId], references: [id])
+  status             QuoteStatus  @default(DRAFT)
+  currency           String       @db.Char(3)
+  notes              String?
+  quoteDiscountCents BigInt       @default(0)
+  taxRateBps         Int
+  subtotalCents      BigInt
+  taxableCents       BigInt
+  taxCents           BigInt
+  totalCents         BigInt
+  version            Int          @default(0)
+  createdById        String       @db.Uuid
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  sentAt             DateTime?
+  acceptedAt         DateTime?
+  rejectedAt         DateTime?
+  rejectionReason    String?
+  /// Immutable copy of lines and totals captured at acceptance; invoices are built from this.
+  acceptedSnapshot   Json?
+  lines              QuoteLine[]
+  events             QuoteEvent[]
+  invoice            Invoice?
+}
+
+model QuoteLine {
+  id                 String   @id @default(uuid()) @db.Uuid
+  quoteId            String   @db.Uuid
+  quote              Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  position           Int
+  productId          String?  @db.Uuid
+  product            Product? @relation(fields: [productId], references: [id])
+  description        String
+  quantityHundredths BigInt
+  unitPriceCents     BigInt
+  discountCents      BigInt   @default(0)
+  lineTotalCents     BigInt
+
+  @@index([quoteId])
+}
+
+model QuoteEvent {
+  id        String         @id @default(uuid()) @db.Uuid
+  quoteId   String         @db.Uuid
+  quote     Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  type      QuoteEventType
+  action    String?
+  actorId   String?        @db.Uuid
+  actorName String?
+  message   String?
+  createdAt DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
+}
+
+model Invoice {
+  id                 String        @id @default(uuid()) @db.Uuid
+  number             String        @unique
+  /// One invoice per quote: the unique constraint is the final guard against duplicate conversion.
+  quoteId            String        @unique @db.Uuid
+  quote              Quote         @relation(fields: [quoteId], references: [id])
+  customerId         String        @db.Uuid
+  customer           Customer      @relation(fields: [customerId], references: [id])
+  customerName       String
+  currency           String        @db.Char(3)
+  taxRateBps         Int
+  subtotalCents      BigInt
+  discountCents      BigInt
+  taxableCents       BigInt
+  taxCents           BigInt
+  totalCents         BigInt
+  /// Derived from committed payments, updated in the same transaction that inserts a payment.
+  status             InvoiceStatus @default(ISSUED)
+  issuedAt           DateTime      @default(now())
+  issuedById         String        @db.Uuid
+  lines              InvoiceLine[]
+  payments           Payment[]
+}
+
+model InvoiceLine {
+  id                 String  @id @default(uuid()) @db.Uuid
+  invoiceId          String  @db.Uuid
+  invoice            Invoice @relation(fields: [invoiceId], references: [id])
+  position           Int
+  description        String
+  quantityHundredths BigInt
+  unitPriceCents     BigInt
+  discountCents      BigInt
+  lineTotalCents     BigInt
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id           String   @id @default(uuid()) @db.Uuid
+  invoiceId    String   @db.Uuid
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id])
+  amountCents  BigInt
+  reference    String
+  paidOn       DateTime @db.Date
+  recordedById String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  @@unique([invoiceId, reference])
+}
+
+/// Gapless per-year invoice numbering; the row is locked inside the conversion transaction.
+model InvoiceCounter {
+  year      Int @id
+  lastValue Int @default(0)
+}
+
+/// Sequential quote numbers.
+model QuoteCounter {
+  id        Int @id @default(1)
+  lastValue Int @default(0)
+}
