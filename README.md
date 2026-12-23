@@ -47,6 +47,14 @@ npm run dev                          # API http://localhost:4000 + web http://lo
 
 Open <http://localhost:3000> and use one of the one-click demo sign-ins.
 
+To start each part separately instead, in this order (one terminal each):
+
+```bash
+docker compose up -d     # 1. database (PostgreSQL in Docker)
+npm run dev:api          # 2. backend  -> http://localhost:4000 (shows {"status":"ok"})
+npm run dev:web          # 3. frontend -> http://localhost:3000
+```
+
 > The containers use host ports **55432/55433** to avoid clashing with a locally installed PostgreSQL on 5432.
 > To change them, edit `docker-compose.yml`, `apps/api/.env` and `apps/api/.env.test`.
 
@@ -96,8 +104,8 @@ The results and the requirement-to-test mapping are in [docs/test-evidence.md](d
 1. Sign in as **SALES** → *New quote* → Acme, CONS-HR ×2, SETUP ×1, discount 10.00. The live estimate shows 250.00 / 24.00 / **264.00**.
    Type `-1` as a quantity to show the inline error, then fix it. Create the quote, then *Send*.
 2. Sign in as **APPROVER** → open the quote → *Record acceptance*. The immutable snapshot appears.
-3. Sign in as **FINANCE** → open **Demo scenarios**:
-   - *Reset* (run as ADMIN in the background)
+3. Sign in as **ADMIN** → open **Demo scenarios** (only ADMIN sees this page):
+   - *Reset*
    - **1. Convert twice concurrently**: one 201, one 409 `ALREADY_INVOICED`, one invoice
    - **2. Change catalogue price**: CONS-HR becomes 120.00, but the invoice still shows 100.00 and **264.00**
    - **3. Pay 100.00, then 165.00**: outstanding 164.00, and **165.00 is rejected** (`OVERPAYMENT`)
@@ -130,7 +138,7 @@ apps/api/src/invoices/      idempotent conversion, payments, invoice queries
 apps/api/src/errors.ts      AppError, error-handling middleware, Prisma error mapping
 apps/api/src/common/        response serialisers
 apps/api/test/              API e2e tests (acceptance criteria, lifecycle)
-apps/web/src/pages/         pages: login, quotes, quote editor/detail, invoices, print, catalogue, demo
+apps/web/src/pages/         pages: login, quotes, quote editor/detail, invoices, print, customers, catalogue, demo
 apps/web/src/App.tsx        React Router routes
 apps/web/e2e/               Playwright tests
 packages/shared/src/        money.ts, schemas.ts, lifecycle.ts (+ unit tests)

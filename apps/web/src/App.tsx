@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/Header';
 import CataloguePage from './pages/CataloguePage';
+import CustomersPage from './pages/CustomersPage';
 import DemoPage from './pages/DemoPage';
 import InvoiceDetailPage from './pages/InvoiceDetailPage';
 import InvoicesPage from './pages/InvoicesPage';
@@ -24,6 +25,7 @@ export function App() {
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="/invoices/:id/print" element={<PrintInvoicePage />} />
+          <Route path="/customers" element={<CustomersPage />} />
           <Route path="/catalogue" element={<CataloguePage />} />
           <Route path="/demo" element={<DemoPage />} />
           <Route path="*" element={<p className="muted">Page not found.</p>} />

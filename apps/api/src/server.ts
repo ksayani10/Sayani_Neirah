@@ -16,6 +16,13 @@ const port = Number(process.env.PORT ?? 4000);
 const server = createApp(prisma).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${port} is already in use - the API is probably already running in another terminal. Stop it (Ctrl+C) or set PORT.`);
+    process.exit(1);
+  }
+  throw err;
+});
 
 async function shutdown() {
   server.close();

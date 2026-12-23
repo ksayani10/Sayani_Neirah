@@ -29,7 +29,7 @@ test('UI-03 SALES cannot record a payment: UI warns and the API refusal is shown
 });
 
 test('UI-04 demo scenarios page: concurrent conversion, price change, overpayment and permission all behave as expected', async ({ page }) => {
-  await loginAs(page, 'finance');
+  await loginAs(page, 'admin');
   await page.goto('/demo');
   const keys = ['concurrent', 'price', 'payment', 'perm'];
   for (const [i, key] of keys.entries()) {

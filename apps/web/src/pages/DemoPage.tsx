@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, API_URL, ApiError } from '@/lib/api';
-import { useRequireUser } from '@/lib/hooks';
+import { useRequireRole } from '@/lib/hooks';
 import { Link } from 'react-router-dom';
 
 // Fictional demo credentials (README). This page signs in as several roles to run the scenarios from brief section 7.
@@ -27,7 +27,7 @@ async function raw(path: string, token: string, method = 'GET', json?: unknown) 
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function DemoPage() {
-  const user = useRequireUser();
+  const user = useRequireRole(['ADMIN']);
   const [logs, setLogs] = useState<Log[]>([]);
   const [busy, setBusy] = useState(false);
   const [invoiceId, setInvoiceId] = useState<string | null>(null);

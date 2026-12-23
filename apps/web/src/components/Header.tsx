@@ -2,11 +2,15 @@ import { setSession } from '@/lib/api';
 import { useSession } from '@/lib/hooks';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-const NAV = [
+import type { Role } from '@qi/shared';
+
+// `roles` limits a link to those roles; the page itself enforces the same list (useRequireRole).
+const NAV: { href: string; label: string; roles?: Role[] }[] = [
   { href: '/quotes', label: 'Quotes' },
   { href: '/invoices', label: 'Invoices' },
-  { href: '/catalogue', label: 'Catalogue' },
-  { href: '/demo', label: 'Demo scenarios' },
+  { href: '/customers', label: 'Customers', roles: ['SALES'] },
+  { href: '/catalogue', label: 'Catalogue', roles: ['ADMIN'] },
+  { href: '/demo', label: 'Demo scenarios', roles: ['ADMIN'] },
 ];
 
 export function Header() {
@@ -19,7 +23,7 @@ export function Header() {
       <Link to="/quotes" className="brand">QuoteFlow <small>prototype</small></Link>
       {user && (
         <nav>
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.roles || n.roles.includes(user.role)).map((n) => (
             <Link key={n.href} to={n.href} className={path?.startsWith(n.href) ? 'active' : ''}>
               {n.label}
             </Link>

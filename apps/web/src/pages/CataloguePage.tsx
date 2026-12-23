@@ -1,16 +1,14 @@
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { ErrorBox, Notice } from '@/components/ui';
 import { api, ApiError, fmtDateTime } from '@/lib/api';
-import { useApi, useRequireUser } from '@/lib/hooks';
+import { useApi, useRequireRole } from '@/lib/hooks';
 
 export default function CataloguePage() {
-  const user = useRequireUser();
+  const user = useRequireRole(['ADMIN']);
   const products = useApi<any[]>(user ? '/products' : null);
-  const customers = useApi<any[]>(user ? '/customers' : null);
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [newCustomer, setNewCustomer] = useState({ name: '', email: '' });
 
   if (!user) return null;
 
@@ -26,26 +24,13 @@ export default function CataloguePage() {
     }
   }
 
-  async function addCustomer(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      await api('/customers', { method: 'POST', json: { name: newCustomer.name, email: newCustomer.email || null } });
-      setNewCustomer({ name: '', email: '' });
-      setNotice('Customer added.');
-      await customers.reload();
-    } catch (err) {
-      setError(err as ApiError);
-    }
-  }
-
   return (
     <>
-      <h1>Catalogue & customers</h1>
+      <h1>Catalogue</h1>
       {notice && <Notice>{notice}</Notice>}
       <ErrorBox error={error ?? products.error} />
       <div className="panel table-wrap">
-        <h2 style={{ marginTop: 0 }}>Products {user.role !== 'ADMIN' && <small className="muted">(only ADMIN can change prices)</small>}</h2>
+        <h2 style={{ marginTop: 0 }}>Products</h2>
         <table data-testid="products">
           <thead><tr><th>SKU</th><th>Name</th><th className="num">Current price</th><th>Updated</th><th>Change price</th></tr></thead>
           <tbody>
@@ -62,24 +47,6 @@ export default function CataloguePage() {
             ))}
           </tbody>
         </table>
-      </div>
-      <div className="panel table-wrap">
-        <h2 style={{ marginTop: 0 }}>Customers</h2>
-        <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Address</th><th>Currency</th></tr></thead>
-          <tbody>
-            {customers.data?.map((c) => (
-              <tr key={c.id}><td>{c.name}</td><td>{c.email}</td><td>{c.address}</td><td>{c.currency}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        {user.role === 'SALES' && (
-          <form className="row" onSubmit={addCustomer} style={{ marginTop: '0.75rem' }}>
-            <label>Name<input value={newCustomer.name} onChange={(e) => setNewCustomer({ ...newCustomer, name: e.target.value })} required /></label>
-            <label>Email<input type="email" value={newCustomer.email} onChange={(e) => setNewCustomer({ ...newCustomer, email: e.target.value })} /></label>
-            <button className="btn" type="submit">Add customer</button>
-          </form>
-        )}
       </div>
     </>
   );

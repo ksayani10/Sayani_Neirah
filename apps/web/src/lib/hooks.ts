@@ -1,3 +1,4 @@
+import type { Role } from '@qi/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, getSession, SessionUser } from './api';
 import { useNavigate } from 'react-router-dom';
@@ -25,6 +26,17 @@ export function useRequireUser() {
     if (user === null) navigate('/login', { replace: true });
   }, [user, navigate]);
   return user ?? null;
+}
+
+/** Like useRequireUser, but also sends users without one of `roles` back to /quotes. */
+export function useRequireRole(roles: Role[]) {
+  const user = useRequireUser();
+  const navigate = useNavigate();
+  const allowed = !!user && roles.includes(user.role);
+  useEffect(() => {
+    if (user && !allowed) navigate('/quotes', { replace: true });
+  }, [user, allowed, navigate]);
+  return allowed ? user : null;
 }
 
 /** Loads a resource from the API; reload() re-fetches. */
