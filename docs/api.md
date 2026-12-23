@@ -29,6 +29,7 @@ Every error has the same shape:
 
 | Method | Path | Role | Success |
 |---|---|---|---|
+| GET | `/` | public | 200 `{ name, status: "ok" }` (health check) |
 | POST | `/auth/login` | public | 200 `{ token, user }` |
 | GET | `/auth/me` | any | 200 user |
 | GET | `/customers?search=` | any | 200 list |

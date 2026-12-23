@@ -1,16 +1,14 @@
-import { Injectable } from '@nestjs/common';
-import { InvoiceStatus, Prisma } from '@prisma/client';
+import { PrismaClient, InvoiceStatus, Prisma } from '@prisma/client';
 import { calculateTotals, formatMoney, parseMoney, PaymentInput } from '@qi/shared';
-import type { AuthUser } from '../auth/auth';
-import { AppError, isUniqueViolation } from '../common/errors';
+import type { AuthUser } from '../middleware/auth';
+import { AppError, isUniqueViolation } from '../errors';
 import { invoiceSummaryDto, paymentDto, quoteLineDto } from '../common/serialize';
-import { PrismaService, Tx } from '../prisma.service';
+import type { Tx } from '../db';
 import { AcceptedSnapshot, QuotesService } from '../quotes/quotes.service';
 
-@Injectable()
 export class InvoicesService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly prisma: PrismaClient,
     private readonly quotes: QuotesService,
   ) {}
 

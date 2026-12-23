@@ -1,9 +1,6 @@
-'use client';
-
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
 import { setSession } from '@/lib/api';
 import { useSession } from '@/lib/hooks';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const NAV = [
   { href: '/quotes', label: 'Quotes' },
@@ -14,16 +11,16 @@ const NAV = [
 
 export function Header() {
   const user = useSession();
-  const path = usePathname();
-  const router = useRouter();
+  const path = useLocation().pathname;
+  const navigate = useNavigate();
   if (path?.endsWith('/print')) return null;
   return (
     <header className="topbar no-print">
-      <Link href="/quotes" className="brand">QuoteFlow <small>prototype</small></Link>
+      <Link to="/quotes" className="brand">QuoteFlow <small>prototype</small></Link>
       {user && (
         <nav>
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={path?.startsWith(n.href) ? 'active' : ''}>
+            <Link key={n.href} to={n.href} className={path?.startsWith(n.href) ? 'active' : ''}>
               {n.label}
             </Link>
           ))}
@@ -38,7 +35,7 @@ export function Header() {
               className="btn btn-ghost"
               onClick={() => {
                 setSession(null);
-                router.push('/login');
+                navigate('/login');
               }}
             >
               Sign out

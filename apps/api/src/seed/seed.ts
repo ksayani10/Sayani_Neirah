@@ -1,8 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import type { AuthUser } from '../auth/auth';
+import type { AuthUser } from '../middleware/auth';
 import { InvoicesService } from '../invoices/invoices.service';
-import type { PrismaService } from '../prisma.service';
 import { QuotesService } from '../quotes/quotes.service';
 
 /** FICTIONAL demo password shared by all seeded users. Documented in README; local use only. */
@@ -52,8 +51,8 @@ export async function seedDemo(prisma: PrismaClient) {
     training: await prisma.product.create({ data: { sku: 'TRAIN-DAY', name: 'Training day', unitPriceCents: 64000n } }),
   };
 
-  const quotes = new QuotesService(prisma as PrismaService);
-  const invoices = new InvoicesService(prisma as PrismaService, quotes);
+  const quotes = new QuotesService(prisma);
+  const invoices = new InvoicesService(prisma, quotes);
   const { SALES, APPROVER, FINANCE } = users;
 
   // Brief example: 2 x 100.00 + 1 x 50.00, discount 10.00 => 240.00 + 24.00 tax = 264.00

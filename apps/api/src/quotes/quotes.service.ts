@@ -1,5 +1,4 @@
-import { Injectable } from '@nestjs/common';
-import { Prisma, QuoteEventType, QuoteStatus } from '@prisma/client';
+import { PrismaClient, Prisma, QuoteEventType, QuoteStatus } from '@prisma/client';
 import {
   calculateTotals,
   CalculationError,
@@ -13,10 +12,10 @@ import {
   TAX_RATE_BPS,
   transitionError,
 } from '@qi/shared';
-import type { AuthUser } from '../auth/auth';
-import { AppError } from '../common/errors';
+import type { AuthUser } from '../middleware/auth';
+import { AppError } from '../errors';
 import { quoteDetailDto, quoteSummaryDto } from '../common/serialize';
-import { PrismaService, Tx } from '../prisma.service';
+import type { Tx } from '../db';
 
 /** Shape of Quote.acceptedSnapshot. Amounts are cent strings so JSON round-trips exactly. */
 export interface AcceptedSnapshot {
@@ -47,9 +46,8 @@ const DETAIL_INCLUDE = {
   invoice: { select: { id: true, number: true } },
 } satisfies Prisma.QuoteInclude;
 
-@Injectable()
 export class QuotesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaClient) {}
 
   async list(search?: string, status?: string) {
     const where: Prisma.QuoteWhereInput = {};

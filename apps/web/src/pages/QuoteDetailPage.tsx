@@ -1,13 +1,10 @@
-'use client';
-
 import { canPerform, QuoteAction } from '@qi/shared';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { QuoteEditor } from '@/components/QuoteEditor';
 import { ErrorBox, Notice, StatusBadge, TotalsTable } from '@/components/ui';
 import { api, ApiError, fmtDateTime } from '@/lib/api';
 import { useApi, useRequireUser } from '@/lib/hooks';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 const ACTION_ROLE: Record<Exclude<QuoteAction, 'edit'>, string> = {
   send: 'SALES',
@@ -25,9 +22,9 @@ const DONE: Record<string, string> = {
 };
 
 export default function QuoteDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams();
   const user = useRequireUser();
-  const router = useRouter();
+  const navigate = useNavigate();
   const { data: q, error: loadError, reload, setData } = useApi<any>(user ? `/quotes/${id}` : null);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -45,7 +42,7 @@ export default function QuoteDetailPage() {
     try {
       const res = await api(`/quotes/${id}/${action}`, { method: 'POST', json: body ?? {} });
       if (action === 'invoice') {
-        router.push(`/invoices/${res.id}`);
+        navigate(`/invoices/${res.id}`);
         return;
       }
       setData(res);
@@ -78,7 +75,7 @@ export default function QuoteDetailPage() {
       </p>
       {q.invoice && (
         <Notice>
-          Converted to invoice <Link href={`/invoices/${q.invoice.id}`}>{q.invoice.number}</Link>.
+          Converted to invoice <Link to={`/invoices/${q.invoice.id}`}>{q.invoice.number}</Link>.
         </Notice>
       )}
       {q.rejectionReason && <div className="alert alert-error">Rejection reason: {q.rejectionReason}</div>}

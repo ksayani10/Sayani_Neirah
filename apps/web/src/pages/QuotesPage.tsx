@@ -1,10 +1,8 @@
-'use client';
-
-import Link from 'next/link';
 import { useState } from 'react';
 import { ErrorBox, StatusBadge } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { useApi, useRequireUser } from '@/lib/hooks';
+import { Link } from 'react-router-dom';
 
 export default function QuotesPage() {
   const user = useRequireUser();
@@ -17,7 +15,7 @@ export default function QuotesPage() {
     <>
       <div className="spread">
         <h1>Quotes</h1>
-        {user?.role === 'SALES' && <Link className="btn" href="/quotes/new">New quote</Link>}
+        {user?.role === 'SALES' && <Link className="btn" to="/quotes/new">New quote</Link>}
       </div>
       <div className="panel row">
         <label style={{ flex: 1 }}>
@@ -44,7 +42,7 @@ export default function QuotesPage() {
           <tbody>
             {data?.map((q) => (
               <tr key={q.id}>
-                <td><Link href={`/quotes/${q.id}`}>{q.number}</Link></td>
+                <td><Link to={`/quotes/${q.id}`}>{q.number}</Link></td>
                 <td><StatusBadge status={q.status} /></td>
                 <td>{q.customer.name}</td>
                 <td>{fmtDate(q.createdAt)}</td>
@@ -52,7 +50,7 @@ export default function QuotesPage() {
                 <td className="num">{q.discount}</td>
                 <td className="num">{q.tax}</td>
                 <td className="num"><strong>{q.currency} {q.total}</strong></td>
-                <td>{q.invoice ? <Link href={`/invoices/${q.invoice.id}`}>{q.invoice.number}</Link> : '—'}</td>
+                <td>{q.invoice ? <Link to={`/invoices/${q.invoice.id}`}>{q.invoice.number}</Link> : '—'}</td>
               </tr>
             ))}
             {data?.length === 0 && <tr><td colSpan={9} className="muted">No quotes match.</td></tr>}

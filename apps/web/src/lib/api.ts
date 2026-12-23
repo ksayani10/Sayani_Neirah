@@ -1,8 +1,6 @@
-'use client';
-
 import type { Role } from '@qi/shared';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
 
 export interface SessionUser {
   id: string;

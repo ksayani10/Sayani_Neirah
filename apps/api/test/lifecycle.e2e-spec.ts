@@ -1,5 +1,5 @@
 /** Quote lifecycle, validation and immutability rules (brief sections 2.1, 2.2, 4). */
-import { auth, bootstrap, Ctx, dbState, quoteByNumber, resetAndLogin } from './helpers';
+import { auth, bootstrap, Ctx, shutdown, dbState, quoteByNumber, resetAndLogin } from './helpers';
 
 let ctx: Ctx;
 let customerId: string;
@@ -13,7 +13,7 @@ beforeAll(async () => {
   ctx = await bootstrap();
 });
 afterAll(async () => {
-  await ctx.app.close();
+  await shutdown(ctx);
 });
 beforeEach(async () => {
   await resetAndLogin(ctx);

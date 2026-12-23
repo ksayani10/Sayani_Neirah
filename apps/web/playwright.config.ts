@@ -20,9 +20,9 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npm run start:dev',
+      command: 'npm run dev',
       cwd: '../api',
-      url: 'http://localhost:4000/auth/me',
+      url: 'http://localhost:4000/',
       reuseExistingServer: true,
       timeout: 120_000,
     },

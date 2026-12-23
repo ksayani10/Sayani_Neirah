@@ -1,5 +1,3 @@
-'use client';
-
 import { FormEvent, useState } from 'react';
 import { ErrorBox, Notice } from '@/components/ui';
 import { api, ApiError, fmtDateTime } from '@/lib/api';

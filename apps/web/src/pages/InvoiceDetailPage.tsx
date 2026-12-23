@@ -1,14 +1,13 @@
-'use client';
-
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
-import { ErrorBox, Notice, StatusBadge, TotalsTable } from '@/components/ui';
+import { paymentInputSchema } from '@qi/shared';
+import { ErrorBox, FieldError, Notice, StatusBadge, TotalsTable } from '@/components/ui';
 import { api, ApiError, fmtDateTime } from '@/lib/api';
 import { useApi, useRequireUser } from '@/lib/hooks';
+import { FieldErrors, serverFieldErrors, validate } from '@/lib/validation';
+import { Link, useParams } from 'react-router-dom';
 
 export default function InvoiceDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams();
   const user = useRequireUser();
   const { data: inv, error: loadError, setData } = useApi<any>(user ? `/invoices/${id}` : null);
   const [amount, setAmount] = useState('');
@@ -17,6 +16,7 @@ export default function InvoiceDetailPage() {
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   if (!user) return null;
   if (loadError) return <ErrorBox error={loadError} />;
@@ -24,9 +24,13 @@ export default function InvoiceDetailPage() {
 
   async function pay(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
     setNotice(null);
+    // Same rules as the API (shared schema); balance and permission checks need the server.
+    const found = validate(paymentInputSchema, { amount, reference, paidOn });
+    setFieldErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
     try {
       const res = await api(`/invoices/${id}/payments`, { method: 'POST', json: { amount, reference, paidOn } });
       setData(res);
@@ -34,7 +38,9 @@ export default function InvoiceDetailPage() {
       setAmount('');
       setReference('');
     } catch (err) {
-      setError(err as ApiError);
+      const fields = serverFieldErrors(err as ApiError);
+      if (Object.keys(fields).length > 0) setFieldErrors(fields);
+      else setError(err as ApiError);
     } finally {
       setBusy(false);
     }
@@ -48,11 +54,11 @@ export default function InvoiceDetailPage() {
         <h1>
           Invoice {inv.number} <StatusBadge status={inv.status} />
         </h1>
-        <Link className="btn btn-secondary" href={`/invoices/${id}/print`}>Printable invoice</Link>
+        <Link className="btn btn-secondary" to={`/invoices/${id}/print`}>Printable invoice</Link>
       </div>
       <p className="muted">
         {inv.customer.name} · issued {fmtDateTime(inv.issuedAt)} · from quote{' '}
-        <Link href={`/quotes/${inv.quote.id}`}>{inv.quote.number}</Link> (accepted {fmtDateTime(inv.quote.acceptedAt)})
+        <Link to={`/quotes/${inv.quote.id}`}>{inv.quote.number}</Link> (accepted {fmtDateTime(inv.quote.acceptedAt)})
       </p>
 
       <div className="grid2">
@@ -97,20 +103,23 @@ export default function InvoiceDetailPage() {
             )}
             {notice && <Notice>{notice}</Notice>}
             <ErrorBox error={error} />
-            <form className="row" onSubmit={pay} data-testid="payment-form">
+            <form className="row" onSubmit={pay} data-testid="payment-form" noValidate style={{ alignItems: 'flex-start' }}>
               <label>
                 Amount ({inv.currency})
-                <input name="amount" className="num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={inv.outstanding} />
+                <input name="amount" className="num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={inv.outstanding} aria-invalid={!!fieldErrors.amount} />
+                <FieldError message={fieldErrors.amount} />
               </label>
               <label>
                 Reference
-                <input name="reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. BANK-TRF-1002" />
+                <input name="reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. BANK-TRF-1002" aria-invalid={!!fieldErrors.reference} />
+                <FieldError message={fieldErrors.reference} />
               </label>
               <label>
                 Payment date
-                <input name="paidOn" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
+                <input name="paidOn" type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} aria-invalid={!!fieldErrors.paidOn} />
+                <FieldError message={fieldErrors.paidOn} />
               </label>
-              <button className="btn" disabled={busy} type="submit">Record payment</button>
+              <button className="btn" disabled={busy} type="submit" style={{ marginTop: '1.35rem' }}>Record payment</button>
             </form>
             <p className="muted small">Outstanding is calculated from committed payments. Amounts above the outstanding balance are rejected.</p>
           </div>

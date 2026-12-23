@@ -1,16 +1,15 @@
-import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import type { PrismaClient } from '@prisma/client';
+import type { Express } from 'express';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/main';
-import { PrismaService } from '../src/prisma.service';
+import { createApp } from '../src/app';
+import { createPrisma } from '../src/db';
 import { DEMO_PASSWORD, seedDemo } from '../src/seed/seed';
 
 export type RoleName = 'sales' | 'approver' | 'finance' | 'admin';
 
 export interface Ctx {
-  app: INestApplication;
-  prisma: PrismaService;
+  app: Express;
+  prisma: PrismaClient;
   tokens: Record<RoleName, string>;
   http: () => ReturnType<typeof request>;
 }
@@ -19,12 +18,14 @@ export async function bootstrap(): Promise<Ctx> {
   if (!process.env.DATABASE_URL?.includes('quotes_test')) {
     throw new Error('E2E tests must run against the test database (use npm run test:e2e)');
   }
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = configureApp(moduleRef.createNestApplication());
-  await app.init();
-  const prisma = app.get(PrismaService);
-  const ctx: Ctx = { app, prisma, tokens: {} as Ctx['tokens'], http: () => request(app.getHttpServer()) };
+  const prisma = createPrisma();
+  const app = createApp(prisma);
+  const ctx: Ctx = { app, prisma, tokens: {} as Ctx['tokens'], http: () => request(app) };
   return ctx;
+}
+
+export async function shutdown(ctx: Ctx) {
+  await ctx.prisma.$disconnect();
 }
 
 /** Restores the deterministic seed and logs in every role. */

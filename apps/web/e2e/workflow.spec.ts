@@ -26,7 +26,17 @@ test('UI-01 full workflow: create → send → accept → convert → pay, with 
   // Invalid input is flagged before save
   await page.getByLabel('Line 1 quantity').fill('-1');
   await expect(page.getByTestId('estimate-error')).toBeVisible();
+  await expect(page.getByText('Quantity must be a non-negative number with at most 2 decimals')).toBeVisible();
   await page.getByLabel('Line 1 quantity').fill('2');
+
+  // Required fields are checked in the browser before any API call, with plain messages under each field
+  await page.getByRole('button', { name: '+ Add line' }).click();
+  await page.getByRole('button', { name: 'Create draft quote' }).click();
+  await expect(page.getByTestId('error')).toContainText('Line 3: Description is required');
+  await expect(page.getByTestId('error')).not.toContainText('VALIDATION_ERROR');
+  await page.getByLabel('Line 3 description').fill('Temporary line');
+  await expect(page.getByText('Description is required')).toHaveCount(0); // clears as soon as it is fixed
+  await page.getByRole('button', { name: 'Remove line 3' }).click();
 
   await page.getByRole('button', { name: 'Create draft quote' }).click();
   await expect(page.getByRole('heading', { name: /Quote Q-\d+/ })).toContainText('DRAFT');
@@ -53,6 +63,11 @@ test('UI-01 full workflow: create → send → accept → convert → pay, with 
   await expect(page.getByTestId('total')).toHaveText('264.00');
   await expect(page.getByTestId('outstanding')).toHaveText('264.00');
 
+  // Missing fields are caught in the browser with plain messages
+  await page.getByRole('button', { name: 'Record payment' }).click();
+  await expect(page.getByText('Payment reference is required')).toBeVisible();
+  await expect(page.getByTestId('outstanding')).toHaveText('264.00');
+
   await page.getByLabel(/Amount/).fill('100.00');
   await page.getByLabel('Reference').fill('UI-PAY-1');
   await page.getByRole('button', { name: 'Record payment' }).click();
@@ -61,7 +76,8 @@ test('UI-01 full workflow: create → send → accept → convert → pay, with 
   await page.getByLabel(/Amount/).fill('165.00');
   await page.getByLabel('Reference').fill('UI-PAY-2');
   await page.getByRole('button', { name: 'Record payment' }).click();
-  await expect(page.getByTestId('error')).toContainText('OVERPAYMENT');
+  await expect(page.getByTestId('error')).toHaveAttribute('data-code', 'OVERPAYMENT');
+  await expect(page.getByTestId('error')).toContainText('Payment not recorded.');
   await expect(page.getByTestId('error')).toContainText('exceeds the outstanding balance of 164.00');
   await expect(page.getByTestId('outstanding')).toHaveText('164.00');
 

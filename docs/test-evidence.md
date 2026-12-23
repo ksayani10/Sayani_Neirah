@@ -1,11 +1,11 @@
 # Test evidence
 
-Last full run: **22 Dec 2026**, Windows 11, Node 22.17.1, PostgreSQL 16 (Docker).
+Last full run: **23 Dec 2026** (Express + React/Vite), Windows 11, Node 22.17.1, PostgreSQL 16 (Docker).
 
 | Suite | Command | Result |
 |---|---|---|
 | Unit: money, validation, lifecycle (`packages/shared`) | `npm test` | **19 / 19 passed** |
-| Unit: API error mapping, validation pipe (`apps/api/src`) | `npm test` | **7 / 7 passed** |
+| Unit: API error mapping, validation middleware (`apps/api/src`) | `npm test` | **6 / 6 passed** |
 | API end-to-end, real PostgreSQL test DB (`apps/api/test`) | `npm run test:e2e` | **48 / 48 passed** |
 | UI end-to-end, Playwright + Chromium (`apps/web/e2e`) | `npm run test:ui` | **4 / 4 passed** (see note) |
 
@@ -46,7 +46,7 @@ Last full run: **22 Dec 2026**, Windows 11, Node 22.17.1, PostgreSQL 16 (Docker)
 
 | Test ID | Scenario | Action | Expected | Result |
 |---|---|---|---|---|
-| UI-01 | Full workflow in the browser | SALES creates the example quote (live estimate 250.00 / 24.00 / 264.00; −1 quantity flagged), sends; APPROVER accepts; FINANCE converts, pays 100.00, tries 165.00, opens the print view | Server total 264.00; outstanding 164.00; OVERPAYMENT message; print page shows 264.00 / 100.00 / 164.00 and the fictional-tax label; saves `docs/print-sample.png` and `.pdf` | **PASS** |
+| UI-01 | Full workflow in the browser | SALES creates the example quote (live estimate 250.00 / 24.00 / 264.00; −1 quantity flagged inline; empty description caught in the browser as "Line 3: Description is required" before any API call, cleared once fixed; no technical codes shown), sends; APPROVER accepts; FINANCE converts, pays 100.00, tries 165.00, opens the print view | Server total 264.00; outstanding 164.00; OVERPAYMENT message; print page shows 264.00 / 100.00 / 164.00 and the fictional-tax label; saves `docs/print-sample.png` and `.pdf` | **PASS** |
 | UI-02 | Invalid transition in UI | FINANCE converts SENT Q-000005 via "show all actions" | Reason shown; history entry "Refused: invoice" | **PASS** |
 | UI-04 | Demo scenarios page | Run: concurrent conversion → price change → pay 100 then 165 → SALES payment | All "As expected"; includes `ALREADY_INVOICED` and "Invoice total: 264.00 (unchanged)" | **PASS** |
 

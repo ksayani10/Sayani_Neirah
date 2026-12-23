@@ -2,7 +2,7 @@
  * Mandatory acceptance criteria (brief section 6) and the end-to-end demonstration (section 7).
  * Every mutation test asserts the HTTP response AND the persisted database state before/after.
  */
-import { auth, bootstrap, Ctx, dbState, quoteByNumber, resetAndLogin, today } from './helpers';
+import { auth, bootstrap, Ctx, shutdown, dbState, quoteByNumber, resetAndLogin, today } from './helpers';
 
 let ctx: Ctx;
 
@@ -10,7 +10,7 @@ beforeAll(async () => {
   ctx = await bootstrap();
 });
 afterAll(async () => {
-  await ctx.app.close();
+  await shutdown(ctx);
 });
 beforeEach(async () => {
   delete process.env.CONVERSION_DELAY_MS;

@@ -1,14 +1,11 @@
-'use client';
-
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
 import { ErrorBox, TotalsTable } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { useApi, useRequireUser } from '@/lib/hooks';
+import { Link, useParams } from 'react-router-dom';
 
 /** Printable invoice. Renders only the stored invoice values returned by GET /invoices/{id}; nothing is recalculated. */
 export default function PrintInvoicePage() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams();
   const user = useRequireUser();
   const { data: inv, error } = useApi<any>(user ? `/invoices/${id}` : null);
   if (error) return <ErrorBox error={error} />;
@@ -18,7 +15,7 @@ export default function PrintInvoicePage() {
     <>
       <div className="print-toolbar">
         <button className="btn" onClick={() => window.print()}>Print / Save as PDF</button>
-        <Link className="btn btn-secondary" href={`/invoices/${id}`}>Back</Link>
+        <Link className="btn btn-secondary" to={`/invoices/${id}`}>Back</Link>
       </div>
       <article className="print-page" data-testid="print-invoice">
         <header>

@@ -1,9 +1,7 @@
-'use client';
-
-import Link from 'next/link';
 import { useState } from 'react';
 import { api, API_URL, ApiError } from '@/lib/api';
 import { useRequireUser } from '@/lib/hooks';
+import { Link } from 'react-router-dom';
 
 // Fictional demo credentials (README). This page signs in as several roles to run the scenarios from brief section 7.
 const DEMO_PASSWORD = 'Passw0rd!';
@@ -183,7 +181,7 @@ export default function DemoPage() {
           ))}
           {invoiceId && (
             <p>
-              <Link href={`/invoices/${invoiceId}`}>Open the converted invoice</Link> · <Link href={`/invoices/${invoiceId}/print`}>Printable version</Link>
+              <Link to={`/invoices/${invoiceId}`}>Open the converted invoice</Link> · <Link to={`/invoices/${invoiceId}/print`}>Printable version</Link>
             </p>
           )}
         </div>

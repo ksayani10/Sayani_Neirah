@@ -1,8 +1,6 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, getSession, SessionUser } from './api';
+import { useNavigate } from 'react-router-dom';
 
 export function useSession() {
   const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
@@ -22,10 +20,10 @@ export function useSession() {
 /** Redirects to /login when there is no session. Returns the user once known. */
 export function useRequireUser() {
   const user = useSession();
-  const router = useRouter();
+  const navigate = useNavigate();
   useEffect(() => {
-    if (user === null) router.replace('/login');
-  }, [user, router]);
+    if (user === null) navigate('/login', { replace: true });
+  }, [user, navigate]);
   return user ?? null;
 }
 

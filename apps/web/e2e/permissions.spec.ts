@@ -20,7 +20,8 @@ test('UI-03 SALES cannot record a payment: UI warns and the API refusal is shown
   await page.getByLabel(/Amount/).fill('10.00');
   await page.getByLabel('Reference').fill('SALES-UI');
   await page.getByRole('button', { name: 'Record payment' }).click();
-  await expect(page.getByTestId('error')).toContainText('FORBIDDEN_ROLE');
+  await expect(page.getByTestId('error')).toHaveAttribute('data-code', 'FORBIDDEN_ROLE');
+  await expect(page.getByTestId('error')).toContainText('You do not have permission to do this.');
 
   await page.reload();
   await expect(page.getByTestId('outstanding')).toHaveText('164.00');

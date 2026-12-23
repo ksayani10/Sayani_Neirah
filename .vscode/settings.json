@@ -1,0 +1,5 @@
+{
+  // This project uses Prisma 6 (datasource url in schema.prisma is valid there).
+  // Makes the Prisma VS Code extension validate with Prisma 6 rules instead of Prisma 7.
+  "prisma.pinToPrisma6": true
+}

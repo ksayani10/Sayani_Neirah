@@ -125,13 +125,21 @@ export function estimateFromStrings(
   lines: { quantity: string; unitPrice: string; discount?: string }[],
   discount: string,
 ): { ok: true; totals: QuoteTotals } | { ok: false; error: string; field?: string } {
+  // Parse errors are reported against the field path the form uses (e.g. "lines.0.quantity").
+  const field = <T>(path: string, fn: () => T): T => {
+    try {
+      return fn();
+    } catch (e) {
+      throw new CalculationError((e as Error).message, path);
+    }
+  };
   try {
     const parsed = lines.map((l, i) => ({
-      quantityHundredths: parseQuantity(l.quantity || '0', `Line ${i + 1} quantity`),
-      unitPriceCents: parseMoney(l.unitPrice || '0', `Line ${i + 1} unit price`),
-      discountCents: parseMoney(l.discount || '0', `Line ${i + 1} discount`),
+      quantityHundredths: field(`lines.${i}.quantity`, () => parseQuantity(l.quantity || '0', 'Quantity')),
+      unitPriceCents: field(`lines.${i}.unitPrice`, () => parseMoney(l.unitPrice || '0', 'Unit price')),
+      discountCents: field(`lines.${i}.discount`, () => parseMoney(l.discount || '0', 'Line discount')),
     }));
-    return { ok: true, totals: calculateTotals(parsed, parseMoney(discount || '0', 'Discount')) };
+    return { ok: true, totals: calculateTotals(parsed, field('discount', () => parseMoney(discount || '0', 'Discount'))) };
   } catch (e) {
     return { ok: false, error: (e as Error).message, field: (e as CalculationError).field };
   }

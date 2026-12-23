@@ -1,7 +1,7 @@
 # Permission matrix
 
-Enforced on the **API** by `AuthGuard` + `@Roles(...)` ([`apps/api/src/auth/auth.ts`](../apps/api/src/auth/auth.ts)).
-The guard reads the user's role from the database on every request, so a changed role applies immediately.
+Enforced on the **API** by the Express middleware `authenticate` + `requireRole([...])` ([`apps/api/src/middleware/auth.ts`](../apps/api/src/middleware/auth.ts)), applied per route in [`apps/api/src/routes/`](../apps/api/src/routes/).
+The middleware reads the user's role from the database on every request, so a changed role applies immediately.
 The UI hides actions a role cannot perform, but the API is the source of truth. The UI can also deliberately show those actions
 so the server's refusal can be demonstrated: the "show all actions" toggle on quotes, and the payment form for non-finance users.
 

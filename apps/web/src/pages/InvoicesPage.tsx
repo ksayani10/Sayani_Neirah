@@ -1,10 +1,8 @@
-'use client';
-
-import Link from 'next/link';
 import { useState } from 'react';
 import { ErrorBox, StatusBadge } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { useApi, useRequireUser } from '@/lib/hooks';
+import { Link } from 'react-router-dom';
 
 export default function InvoicesPage() {
   const user = useRequireUser();
@@ -42,7 +40,7 @@ export default function InvoicesPage() {
           <tbody>
             {data?.map((i) => (
               <tr key={i.id}>
-                <td><Link href={`/invoices/${i.id}`}>{i.number}</Link></td>
+                <td><Link to={`/invoices/${i.id}`}>{i.number}</Link></td>
                 <td><StatusBadge status={i.status} /></td>
                 <td>{i.customer.name}</td>
                 <td>{fmtDate(i.issuedAt)}</td>

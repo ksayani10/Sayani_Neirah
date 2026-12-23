@@ -1,9 +1,7 @@
-'use client';
-
-import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { ErrorBox } from '@/components/ui';
 import { api, ApiError, setSession } from '@/lib/api';
+import { useNavigate } from 'react-router-dom';
 
 // Fictional seeded accounts (documented in README). Shown for demo convenience only.
 const DEMO_ACCOUNTS = [
@@ -15,7 +13,7 @@ const DEMO_ACCOUNTS = [
 const DEMO_PASSWORD = 'Passw0rd!';
 
 export default function LoginPage() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
@@ -28,7 +26,7 @@ export default function LoginPage() {
     try {
       const res = await api('/auth/login', { method: 'POST', json: override ?? { email, password } });
       setSession(res);
-      router.push('/quotes');
+      navigate('/quotes');
     } catch (err) {
       setError(err as ApiError);
     } finally {

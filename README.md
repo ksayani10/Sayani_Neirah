@@ -13,8 +13,8 @@ The design goals are that historic prices never change, duplicate invoices are i
 
 | | |
 |---|---|
-| Frontend | Next.js 15.1 (App Router), React 19, TypeScript |
-| Backend | Node.js 22, NestJS 10.4, Prisma 6.19 |
+| Frontend | React 19 + TypeScript, Vite 6, React Router 6 |
+| Backend | Node.js 22 + TypeScript, Express 4, Prisma 6.19, jsonwebtoken, zod |
 | Database | PostgreSQL 16 (Docker) |
 | Shared | `packages/shared`: money arithmetic, zod schemas and lifecycle rules, used by both API and UI |
 | Tests | Jest 29 + Supertest 7 (unit and API e2e on a real Postgres), Playwright 1.49 (UI) |
@@ -108,10 +108,12 @@ The results and the requirement-to-test mapping are in [docs/test-evidence.md](d
 ## Architecture
 
 ```
-apps/web  (Next.js, client components)  ──HTTP/JSON + JWT──►  apps/api (NestJS)
-                     │                                             │  AuthGuard (JWT + role from DB)
-                     └── packages/shared (calc, schemas, lifecycle) ◄┤  ZodPipe validation
-                                                                   │  QuotesService / InvoicesService
+apps/web  (React + Vite SPA)  ──HTTP/JSON + JWT──►  apps/api (Express)
+                     │                                  │  helmet → cors → express.json
+                     │                                  │  authenticate (JWT + role from DB)
+                     │                                  │  requireRole → validateBody (zod)
+                     └── packages/shared (calc, ◄───────┤  routers → QuotesService / InvoicesService
+                         schemas, lifecycle)            │  errorHandler (one JSON error format)
                                                                    │  Prisma interactive transactions
                                                                    ▼
                                                      PostgreSQL 16: constraints + immutability triggers
@@ -119,12 +121,17 @@ apps/web  (Next.js, client components)  ──HTTP/JSON + JWT──►  apps/api
 
 ```
 apps/api/prisma/            schema, migrations (init + integrity_constraints), seed entry
-apps/api/src/auth/          login, JWT guard, @Roles, denied-action auditing
+apps/api/src/app.ts         Express app: middleware order, routers, error handler
+apps/api/src/server.ts      starts the HTTP server (loads .env)
+apps/api/src/routes/        Express routers: auth, customers/products, quotes, invoices
+apps/api/src/middleware/    authenticate, requireRole (+ denied-action auditing), validateBody, asyncHandler
 apps/api/src/quotes/        quote CRUD, lifecycle transitions, acceptance snapshot, history
 apps/api/src/invoices/      idempotent conversion, payments, invoice queries
-apps/api/src/common/        error model + filter, zod pipe, response serialisers
+apps/api/src/errors.ts      AppError, error-handling middleware, Prisma error mapping
+apps/api/src/common/        response serialisers
 apps/api/test/              API e2e tests (acceptance criteria, lifecycle)
-apps/web/app/               pages: login, quotes, quote editor/detail, invoices, print, catalogue, demo
+apps/web/src/pages/         pages: login, quotes, quote editor/detail, invoices, print, catalogue, demo
+apps/web/src/App.tsx        React Router routes
 apps/web/e2e/               Playwright tests
 packages/shared/src/        money.ts, schemas.ts, lifecycle.ts (+ unit tests)
 ```
@@ -150,6 +157,7 @@ packages/shared/src/        money.ts, schemas.ts, lifecycle.ts (+ unit tests)
 - **Refusals are visible.** Every refused quote action is written to the quote history with its reason: wrong state, wrong role, duplicate or stale version.
 - **Reproducible failure conditions.** `CONVERSION_DELAY_MS` (dev and tests only) holds the conversion lock briefly, so concurrent requests always overlap.
   The API e2e test also runs the concurrency case without any delay.
+- **Why Express + React (Vite):** small, explicit layers. Each route lists its middleware in order (auth → role → validation → handler), so the security rules are visible where the endpoint is defined. Business rules live in plain service classes that don't depend on Express, so they are tested through the HTTP API and reused by the seed.
 - **Why Prisma + Postgres:** typed queries, versioned SQL migrations, and real row locks and constraints. Raw SQL is used where precision matters
   (locks, counter upsert, triggers).
 
