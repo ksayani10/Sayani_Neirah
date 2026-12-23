@@ -1,10 +1,15 @@
 {
   "name": "quote-invoice-workflow",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "build:shared": "npm run build -w @qi/shared",
     "dev": "npm run build:shared && concurrently -n api,web -c blue,green \"npm run dev -w api\" \"npm run dev -w web\"",
+    "dev:api": "npm run build:shared && npm run dev -w api",
+    "dev:web": "npm run build:shared && npm run dev -w web",
     "db:up": "docker compose up -d",
     "db:reset": "npm run build:shared && npm run db:reset -w api",
     "test": "npm run build:shared && npm test -w @qi/shared && npm test -w api",

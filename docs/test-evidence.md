@@ -1,17 +1,20 @@
 # Test evidence
 
-Last full run: **23 Dec 2026** (Express + React/Vite), Windows 11, Node 22.17.1, PostgreSQL 16 (Docker).
+Last full run: **23 Dec 2026**, final pre-submission run (Express + React/Vite), Windows 11, Node 22.17.1, PostgreSQL 16.16 (Docker).
+Each suite was run separately, one command at a time, in the order below.
 
-| Suite | Command | Result |
-|---|---|---|
-| Unit: money, validation, lifecycle (`packages/shared`) | `npm test` | **19 / 19 passed** |
-| Unit: API error mapping, validation middleware (`apps/api/src`) | `npm test` | **6 / 6 passed** |
-| API end-to-end, real PostgreSQL test DB (`apps/api/test`) | `npm run test:e2e` | **48 / 48 passed** |
-| UI end-to-end, Playwright + Chromium (`apps/web/e2e`) | `npm run test:ui` | **4 / 4 passed** (see note) |
+| Suite | Command | Result | Duration |
+|---|---|---|---|
+| Unit: money, validation, lifecycle (`packages/shared`) | `npm test` | **19 / 19 passed** (1 suite) | — |
+| Unit: API error mapping, validation middleware (`apps/api/src`) | `npm test` | **6 / 6 passed** (1 suite) | — |
+| API end-to-end, real PostgreSQL test DB (`apps/api/test`) | `npm run test:e2e` | **48 / 48 passed** (2 suites) | 127.7 s |
+| UI end-to-end, Playwright + Chromium (`apps/web/e2e`) | `npm run test:ui` | **4 / 4 passed** | 41.0 s |
 
-> **Reported failure:** in one of the three full UI runs, `UI-04` failed in `page.goto('/login')` with Chromium error
+**Total: 77 / 77 passed, 0 failed, 0 skipped.** Every command exited with code 0.
+
+> **Earlier reported failure:** in one of three earlier full UI runs, `UI-04` failed in `page.goto('/login')` with Chromium error
 > `net::ERR_NETWORK_IO_SUSPENDED`. This is a host network-suspension event, not an application error. An immediate rerun passed 4/4,
-> and so did the earlier run. Nothing in the code was changed between the failing run and the passing one.
+> and so did the final run above. Nothing in the code was changed between the failing run and the passing ones.
 
 ## How the tests verify state
 
